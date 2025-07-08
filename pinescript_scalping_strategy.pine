@@ -51,14 +51,9 @@ longCondition = inSession and ta.crossover(src, trendMA) and momentum > 0 and st
 shortCondition = inSession and ta.crossunder(src, trendMA) and momentum < 0 and stochK < stochD and stochK > 20 and momDad < 0 and src < vwapValue
 
 if (longCondition)
-    strategy.entry("Long", strategy.long, stop=vwapValue - stopLossPips * syminfo.mintick, limit=vwapValue + takeProfitPips * syminfo.mintick)
+    strategy.entry("Long", strategy.long)
+    strategy.exit("Exit Long", "Long", stop=vwapValue - stopLossPips * syminfo.mintick, limit=vwapValue + takeProfitPips * syminfo.mintick, trail_points=trailingStopPips * syminfo.mintick, trail_offset=trailingStopPips * syminfo.mintick)
 
 if (shortCondition)
-    strategy.entry("Short", strategy.short, stop=vwapValue + stopLossPips * syminfo.mintick, limit=vwapValue - takeProfitPips * syminfo.mintick)
-
-// Trailing Stop (Scalping)
-if (strategy.position_size > 0)
-    strategy.exit("Exit Long", "Long", trail_points=trailingStopPips * syminfo.mintick, trail_offset=trailingStopPips * syminfo.mintick)
-
-if (strategy.position_size < 0)
-    strategy.exit("Exit Short", "Short", trail_points=trailingStopPips * syminfo.mintick, trail_offset=trailingStopPips * syminfo.mintick)
+    strategy.entry("Short", strategy.short)
+    strategy.exit("Exit Short", "Short", stop=vwapValue + stopLossPips * syminfo.mintick, limit=vwapValue - takeProfitPips * syminfo.mintick, trail_points=trailingStopPips * syminfo.mintick, trail_offset=trailingStopPips * syminfo.mintick)
