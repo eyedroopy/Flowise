@@ -1,0 +1,64 @@
+//@version=5
+strategy("Scalping Strategy (1-5 Min)", overlay=true)
+
+// Input Parameters (Scalping)
+trendLength = input.int(9, title="Trend MA Length (Scalping)") // Reduced
+momLength = input.int(5, title="Momentum Length (Scalping)") // Reduced
+stochLength = input.int(9, title="Stochastic Length (Scalping)") // Reduced
+stochSmooth = input.int(2, title="Stochastic Smoothing (Scalping)") // Reduced
+momDadLength = input.int(5, title="MOM/DAD Length (Scalping)") // Reduced
+takeProfitPips = input.float(3, title="Take Profit (Pips)") // Tight TP
+stopLossPips = input.float(2, title="Stop Loss (Pips)") // Tight SL
+trailingStopPips = input.float(1, title="Trailing Stop (Pips)") // Tight TS
+
+// Time Session Settings
+enableTimeFilter = input.bool(true, title="Enable Time Filter")
+tradingSession = input.session("0930-1600", title="Trading Session (Local Time)")
+
+src = input(close, title="Source")
+
+// Time Filter Condition
+inSession = not enableTimeFilter or time(timeframe.period, tradingSession)
+
+// Trend (Simple Moving Average)
+trendMA = ta.sma(src, trendLength)
+plot(trendMA, color=color.blue, title="Trend MA (Scalping)")
+
+// Momentum
+momentum = ta.mom(src, momLength)
+plot(momentum, color=color.orange, title="Momentum (Scalping)", linewidth=1, style=plot.style_line)
+hline(0, "Zero Line", color=color.gray, linestyle=hline.style_dotted)
+
+// Stochastics
+stochK = ta.sma(ta.stoch(src, high, low, stochLength), stochSmooth)
+stochD = ta.sma(stochK, stochSmooth)
+plot(stochK, color=color.purple, title="Stoch K (Scalping)")
+plot(stochD, color=color.new(color.purple, 50), title="Stoch D (Scalping)")
+hline(80, "Overbought", color=color.red, linestyle=hline.style_dotted)
+hline(20, "Oversold", color=color.green, linestyle=hline.style_dotted)
+
+// MOM/DAD (Scalping)
+momDad = ta.mom(momentum, momDadLength)
+plot(momDad, color=color.teal, title="MOM/DAD (Scalping)", linewidth=2, style=plot.style_line)
+hline(0, "MOM/DAD Zero", color=color.gray, linestyle=hline.style_dotted)
+
+// VWAP
+vwapValue = ta.vwap(src)
+plot(vwapValue, color=color.fuchsia, title="VWAP (Scalping)")
+
+// Strategy Logic (Scalping) - Now with Time Filter
+longCondition = inSession and ta.crossover(src, trendMA) and momentum > 0 and stochK > stochD and stochK < 80 and momDad > 0 and src > vwapValue
+shortCondition = inSession and ta.crossunder(src, trendMA) and momentum < 0 and stochK < stochD and stochK > 20 and momDad < 0 and src < vwapValue
+
+if (longCondition)
+    strategy.entry("Long", strategy.long, stop=vwapValue - stopLossPips * syminfo.mintick, limit=vwapValue + takeProfitPips * syminfo.mintick)
+
+if (shortCondition)
+    strategy.entry("Short", strategy.short, stop=vwapValue + stopLossPips * syminfo.mintick, limit=vwapValue - takeProfitPips * syminfo.mintick)
+
+// Trailing Stop (Scalping)
+if (strategy.position_size > 0)
+    strategy.exit("Exit Long", "Long", trail_points=trailingStopPips * syminfo.mintick, trail_offset=trailingStopPips * syminfo.mintick)
+
+if (strategy.position_size < 0)
+    strategy.exit("Exit Short", "Short", trail_points=trailingStopPips * syminfo.mintick, trail_offset=trailingStopPips * syminfo.mintick)
